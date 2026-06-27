@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TEMPLATE_URL="https://github.com/julien-jungo/project-template/archive/refs/heads/main.tar.gz"
+
+if [[ $# -gt 0 ]]; then
+  mkdir -p "$1"
+  TARGET_DIR="$(cd "$1" && pwd)"
+else
+  TARGET_DIR="$(pwd)"
+fi
+
+if [[ -n "$(ls -A "$TARGET_DIR" 2>/dev/null)" ]]; then
+  echo "error: target directory is not empty: $TARGET_DIR" >&2
+  exit 1
+fi
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+echo "fetching template..."
+curl -fsSL "$TEMPLATE_URL" | tar xz -C "$TMP_DIR" --strip-components=1
+
+rsync -a \
+  --exclude='.git/' \
+  "$TMP_DIR/" "$TARGET_DIR/"
+
+cd "$TARGET_DIR"
+git init -q
+
+echo "initialized project in $TARGET_DIR"
+echo ""
+echo "next steps:"
+echo "  cd $TARGET_DIR"
+echo "  make setup"
